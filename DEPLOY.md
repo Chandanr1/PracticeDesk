@@ -8,7 +8,7 @@ Use a dedicated project. Under **Storage → Files** create a private bucket nam
 
 ## Render
 
-1. Choose **New → Blueprint** and connect only the dedicated PracticeDesk repository on main. Check [render.yaml](render.yaml). Confirm a single Free web service, no paid disk or managed database and zero cost. If creating a Docker service manually, use app/Dockerfile, context app, command `python hosted.py`, health check `/healthz/` and Free in Frankfurt. Leave the root directory unset.
+1. Choose **New → Blueprint** and connect only the dedicated PracticeDesk repository on main. Check [render.yaml](render.yaml). Confirm a single Free web service, no paid disk or managed database and zero cost. For a manually configured Docker service, leave Root Directory blank, set Dockerfile Path to `./app/Dockerfile`, and set Docker Build Context Directory to `./app`. A context of `.` points at the repository root and hides the app-relative paths from Docker COPY. Set Docker Command to `python hosted.py`, the health check to `/healthz/`, and select Free in Frankfurt. Leave Build Command and Pre-Deploy Command empty. Redeploy the latest main commit. The image build checks Django templates, PDF rendering, Tesseract and the ONNX model before deployment.
 2. Set the following in **Environment**. Never commit values or send them in chat. Use different secrets from the development stack.
 
 | Setting | Value |

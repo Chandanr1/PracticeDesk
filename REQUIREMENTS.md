@@ -4,6 +4,8 @@
 
 ### Phase 10 local audit
 
+**Render build repair.** The dashboard paired `./app/Dockerfile` with build context `.`. Docker resolved each COPY source from the repository root and could not find the application files. [Render settings](DEPLOY.md) specify context `./app` and [the context rules](app/.dockerignore) preserve the source trees. The [image smoke test](app/image_smoke.py) checks Django templates, native PDF rendering, Tesseract and ONNX before a new image can start. The pinned Linux CPython 3.13 x86-64 wheels passed hash verification. Hosted workflow checks are still required for D01.
+
 The clean native stack passed eight Chrome scenarios using the real worker, including concurrent searches, a new page 3 exception and a replayed citation returning 200, 404 and 404 in three separate sessions. The audit exposed a duplicate client name in PostgreSQL error details. The [Windows regression](scripts/check_windows_logs.py) verified that the corrected configuration logs the constraint without the value. The same configuration is in Compose. Docker execution, host logs, public HTTPS and release metadata remain unverified. Local checks do not close D01, D03 or D12.
 
 ### Phase 09 verification
