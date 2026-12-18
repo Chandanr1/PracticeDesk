@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: practicedesk
+    runtime: docker
+    region: frankfurt
+    plan: free
+    branch: main
+    dockerfilePath: ./app/Dockerfile
+    dockerContext: ./app
+    dockerCommand: python hosted.py
+    healthCheckPath: /healthz/
+    envVars:
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DB_HOST
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: WORKER_HEARTBEAT
+        value: /tmp/desk-heartbeat

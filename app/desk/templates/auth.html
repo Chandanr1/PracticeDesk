@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{% if signup %}Create a practice{% else %}Sign in{% endif %}{% endblock %}
+{% block body %}
+<main class="entry">
+  <aside aria-hidden="true">
+    <div class="kicker">Accounting workspace</div>
+    <h2>A place for your<br>practice.</h2>
+    {% include "folder.svg" %}
+  </aside>
+  <section class="form-area">
+    <h1>{% if signup %}Create your practice{% else %}Welcome back{% endif %}</h1>
+    <p>{% if signup %}You’ll be the owner of a new, private workspace.{% else %}Sign in to your practice workspace.{% endif %}</p>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      {% for field in form %}
+        <div class="field">
+          {{ field.label_tag }}
+          {{ field }}
+          {% if field.name == 'password1' %}<small>Use at least 8 characters. Avoid common passwords.</small>{% endif %}
+          {{ field.errors }}
+        </div>
+      {% endfor %}
+      <button class="primary">{% if signup %}Create practice{% else %}Sign in{% endif %} <span aria-hidden="true">→</span></button>
+    </form>
+    <div class="alternate">{% if signup %}Already registered? <a href="{% url 'login' %}">Sign in</a>{% else %}New to Practice Desk? <a href="{% url 'signup' %}">Create a practice</a>{% endif %}</div>
+  </section>
+</main>
+{% endblock %}

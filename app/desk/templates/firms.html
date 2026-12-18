@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block body %}
+<main class="workspace">
+  <div class="kicker">Your practices</div>
+  <h1>Choose a practice</h1>
+  <nav class="panel" aria-label="Practices">
+    {% for m in memberships %}
+      <a class="row item" href="{% url 'practice' m.firm_id %}">{{ m.firm.name }} <span class="role">{{ m.get_role_display }}</span></a>
+    {% endfor %}
+  </nav>
+</main>
+{% endblock %}

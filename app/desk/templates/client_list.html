@@ -1,0 +1,10 @@
+<nav aria-label="Assigned clients">
+  {% for item in clients %}
+    <a class="row item" href="{% url 'client' member.firm_id item.pk %}" {% if item.pk == client.pk %}aria-current="page"{% endif %}>
+      <span class="monogram" aria-hidden="true">{{ item.name|first|upper }}</span>
+      <span>{{ item.name }}</span>
+      {% if item.pk == client.pk %}<span class="active-dot" aria-label="Active client"></span>
+      {% else %}<span class="arrow" aria-hidden="true">→</span>{% endif %}
+    </a>
+  {% endfor %}
+</nav>

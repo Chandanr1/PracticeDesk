@@ -1,0 +1,75 @@
+name: practicedesk
+
+x-env: &env
+  DB_HOST: db
+  DB_PORT: "5432"
+  DB_PASSWORD: ${DB_PASSWORD:?Generate .env first}
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Generate .env first}
+  PUBLIC_HOST: ${PUBLIC_HOST:-}
+
+x-service: &service
+  image: practicedesk:local
+  pull_policy: never
+  environment: *env
+  restart: unless-stopped
+  depends_on:
+    db:
+      condition: service_healthy
+    migrate:
+      condition: service_completed_successfully
+  volumes:
+    - private-files:/var/lib/practicedesk
+
+services:
+  db:
+    image: postgres:17.12-bookworm@sha256:d37cf83f425854e3332fe14def56d7f1562ee512fe7b7888b9754e3b62d32a85
+    environment:
+      POSTGRES_PASSWORD: ${PG_ADMIN_PASSWORD:?Generate .env first}
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+    command: ["postgres", "-c", "log_min_error_statement=panic", "-c", "log_error_verbosity=terse"]
+    restart: unless-stopped
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "127.0.0.1"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  migrate:
+    image: practicedesk:local
+    build:
+      context: ./app
+    environment:
+      <<: *env
+      PG_ADMIN_PASSWORD: ${PG_ADMIN_PASSWORD:?Generate .env first}
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["sh", "-ec", "python init_db.py && python manage.py migrate --noinput"]
+
+  web:
+    <<: *service
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,urllib.request as u; h=os.getenv('PUBLIC_HOST') or '127.0.0.1'; r=u.Request('http://127.0.0.1:8000/healthz/',headers={'Host':h,'X-Forwarded-Proto':'https'}); assert u.urlopen(r,timeout=3).status==200"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  worker:
+    <<: *service
+    environment:
+      <<: *env
+      WORKER_HEARTBEAT: /tmp/desk-heartbeat
+    command: ["python", "manage.py", "worker"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,time; assert time.time()-os.stat('/tmp/desk-heartbeat').st_mtime<60"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  db-data:
+  private-files:

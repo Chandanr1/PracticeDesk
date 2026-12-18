@@ -1,0 +1,44 @@
+<div id="jobs" data-index="{{ client.index_version }}" {% if member.role == "client" %}class="restricted"{% endif %}>
+  {% if documents %}
+  <div class="file-grid titles" aria-hidden="true">
+    <span>File</span><span>Status</span><span>Stage</span>{% if member.role != 'client' %}<span>Warnings</span>{% endif %}<span>Job</span>
+  </div>
+  {% endif %}
+  {% for doc in documents %}
+  {% with job=doc.job %}
+  <article class="entry-row" data-id="{{ doc.pk }}" data-state="{{ job.state }}" data-warnings="{{ doc.warning_count|default:0 }}"
+      {% if job.state == 'queued' or job.state == 'processing' or job.due %}data-pending{% endif %}>
+    <div class="file-grid">
+      <div class="file">
+        <span class="type {{ doc.kind }}">{{ doc.kind|upper }}</span>
+        <div>
+          {% if job.active_id and member.role != 'client' %}
+          <a class="filename" href="{% url 'page' client.firm_id client.id doc.pk job.active_id 1 %}"
+             data-json="{% url 'extraction' client.firm_id client.id doc.pk job.active_id %}">{{ doc.name }}</a>
+          {% else %}<strong class="filename">{{ doc.name }}</strong>{% endif %}
+          <small>{{ doc.size|filesizeformat }} · {{ job.queued_at|date:"d M, H:i" }} IST · {{ doc.pk|stringformat:"s"|slice:":6" }}</small>
+        </div>
+      </div>
+      <span class="badge {{ job.state }}">{{ job.state|title }}</span>
+      <span class="stage">{% if job.state == 'ready' %}Indexed{% elif job.stage == 'index' %}Indexing{% elif job.state == 'processing' %}Extracting{% else %}Extraction{% endif %}</span>
+      {% if member.role != 'client' %}
+      <div class="flags">{% if job.active_id %}{% if doc.warning_count %}<button class="flag">{{ doc.warning_count }} warning{{ doc.warning_count|pluralize }}</button>{% else %}<span>0</span>{% endif %}{% else %}—{% endif %}</div>
+      {% endif %}
+      <button class="plain job-toggle" aria-expanded="false" aria-controls="job-{{ job.pk }}" aria-label="Job details for {{ doc.name }}">Details</button>
+    </div>
+    {% if job.error %}
+      <div class="problem">{{ doc.failure_label }} · {% if job.due %}Automatic retry at {{ job.due|date:"H:i:s" }} IST.
+        {% if member.role != 'client' %}<form method="post" action="{% url 'retry' client.firm_id client.id job.pk %}">{% csrf_token %}<button class="logout">Retry now</button></form>{% endif %}
+        {% else %}Check the source and upload a corrected file or contact your administrator.
+        <button class="plain replace">Choose files</button>{% endif %}</div>
+    {% endif %}
+    <div class="job-info" id="job-{{ job.pk }}" hidden>
+      Attempt {{ job.attempt }} · Queued {{ job.queued_at|date:"d M H:i:s" }} IST
+      {% if job.started_at %} · Started {{ job.started_at|date:"H:i:s" }}{% endif %}
+      {% if job.finished_at %} · Finished {{ job.finished_at|date:"H:i:s" }}{% endif %}
+      · <a href="{% url 'status' client.firm_id client.id job.pk %}" target="_blank" rel="noopener">Job history ↗</a>
+    </div>
+  </article>
+  {% endwith %}
+  {% empty %}<div class="blank"><h2>No documents yet</h2><p>Upload a batch to see each file’s progress here.</p><button class="logout replace">Choose files</button></div>{% endfor %}
+</div>

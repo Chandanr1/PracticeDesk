@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Manage clients{% endblock %}
+{% block body %}
+<main class="workspace desk">
+  <a class="back" href="{% url 'practice' member.firm_id %}">← Practice overview</a>
+  <div class="kicker">Practice settings</div>
+  <h1>Manage clients</h1>
+  <div class="columns">
+    <section class="panel">
+      <h2>Client access</h2>
+      <p>Choose a client to assign or remove practice members.</p>
+      {% for client in managed %}
+        <a class="row item" href="{% url 'manage_access' member.firm_id client.pk %}">
+          <span class="monogram" aria-hidden="true">{{ client.name|first|upper }}</span>{{ client.name }}
+          <span class="arrow" aria-hidden="true">→</span>
+        </a>
+      {% empty %}
+        <p>No clients yet. Create your first workspace here.</p>
+      {% endfor %}
+    </section>
+    <section class="panel create">
+      <h2>New client</h2>
+      <p>You’ll be assigned automatically.</p>
+      <form method="post">{% csrf_token %}
+        <div class="field">{{ form.name.label_tag }}{{ form.name }}{{ form.name.errors }}</div>
+        <button class="primary">Create client</button>
+      </form>
+    </section>
+  </div>
+</main>
+{% endblock %}

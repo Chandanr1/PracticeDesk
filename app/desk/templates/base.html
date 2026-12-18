@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  {% if pending %}<meta http-equiv="refresh" content="3">{% endif %}
+  <title>{% block title %}Workspace{% endblock %} · Practice Desk</title>
+  <style>{% include "style.css" %}</style>
+</head>
+<body>
+  <header><div class="bar">
+    <a class="brand" href="{% url 'workspace' %}">
+      <svg viewBox="0 0 36 36" width="35" height="35" aria-hidden="true">
+        <rect width="36" height="36" rx="10" fill="#175447"/>
+        <path d="M9 9h9a8 8 0 0 1 0 16h-4V13h4a4 4 0 0 1 0 8" stroke="#fffdf4" stroke-width="2.6" fill="none"/>
+        <path d="M9 15v12" stroke="#efb676" stroke-width="2.6"/>
+      </svg>Practice Desk
+    </a>
+    {% if user.is_authenticated %}
+      <div class="account">
+        {% if member %}
+          {% if practices %}
+          <details class="picker firm-picker">
+            <summary aria-label="Practice — {{ member.firm.name }}">{{ member.firm.name }}</summary>
+            <nav class="menu" aria-label="Practices">
+              <a href="{% url 'practice' member.firm_id %}">Practice overview</a>
+              {% for m in practices %}{% if m.pk != member.pk %}
+              <a href="{% url 'practice' m.firm_id %}">{{ m.firm.name }} · {{ m.get_role_display }}</a>
+              {% endif %}{% endfor %}
+            </nav>
+          </details>
+          {% else %}<a class="firm-link" href="{% url 'practice' member.firm_id %}">{{ member.firm.name }}</a>{% endif %}
+          <span class="role">{{ member.get_role_display }}</span>
+        {% endif %}
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="logout">Sign out</button></form>
+      </div>
+    {% endif %}
+  </div></header>
+  {% block body %}{% endblock %}
+  {% if user.is_authenticated %}
+    <script>
+      function closeMenus(outside) {
+        document.querySelectorAll(".picker[open]").forEach(menu=>{
+          if(!menu.contains(outside)) {
+            menu.open=false;
+            if(!outside)menu.querySelector("summary").focus();
+          }
+        });
+      }
+      document.addEventListener("click",e=>closeMenus(e.target));
+      document.addEventListener("focusin",e=>closeMenus(e.target));
+      document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMenus(null)});
+      // A restored history entry must obtain fresh permissions and fresh content.
+      window.addEventListener("pagehide", () => document.body.replaceChildren());
+      window.addEventListener("pageshow", event => {
+        if (event.persisted) window.location.reload();
+      });
+    </script>
+  {% endif %}
+</body>
+</html>

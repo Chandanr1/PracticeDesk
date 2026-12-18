@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Manage access · {{ client.name }}{% endblock %}
+{% block body %}
+<main class="workspace">
+  <a class="back" href="{% url 'manage_clients' member.firm_id %}">← Manage clients</a>
+  <div class="kicker">Client access</div>
+  <h1>{{ client.name }}</h1>
+  {% if can_open %}<a class="text-link" href="{% url 'client' member.firm_id client.pk %}">Open workspace →</a>{% endif %}
+  <section class="panel">
+    <h2>Practice members</h2>
+    <p>Changes apply on the next request. Removing access keeps the person in your practice.</p>
+    {% if error %}<p role="alert" class="warning">{{ error }}</p>{% endif %}
+    {% for person in roster %}
+      <div class="row person">
+        <div>
+          <strong>{{ person.user.first_name|default:person.get_role_display }}{% if person.pk == member.pk %} (you){% endif %}</strong>
+          <small>{{ person.get_role_display }} · {% if person.assigned %}<span class="result">Assigned</span>{% elif person.role == "client" and person.has_other %}Assigned elsewhere{% else %}Unassigned{% endif %}</small>
+        </div>
+        {% if person.assigned or person.role != "client" or not person.has_other %}
+          <form method="post">{% csrf_token %}
+            <input type="hidden" name="member_id" value="{{ person.pk }}">
+            {% if person.assigned %}
+              <button class="logout remove" name="change" value="remove">Remove</button>
+            {% else %}
+              <button class="logout assign" name="change" value="assign">Assign</button>
+            {% endif %}
+          </form>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </section>
+</main>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block body %}
+<main class="workspace{% if can_manage %} desk{% endif %}">
+  <div class="kicker">Practice workspace</div>
+  <h1>{{ member.firm.name }}</h1>
+  <div{% if can_manage %} class="columns"{% endif %}>
+    <section class="panel">
+      <div class="heading">
+        <h2>Your clients</h2>
+        {% if can_manage %}<a href="{% url 'manage_clients' member.firm_id %}">Manage clients</a>{% endif %}
+      </div>
+      {% if clients %}
+        {% include "client_list.html" %}
+      {% elif can_manage %}
+        <p>You have no assigned workspaces. Create a client to get started or manage your access to an existing one.</p>
+        <a class="primary" href="{% url 'manage_clients' member.firm_id %}">Add a client</a>
+      {% else %}
+        <p>No workspaces assigned. Ask your practice owner or admin for access.</p>
+      {% endif %}
+    </section>
+    {% if can_manage %}
+    <section class="panel check">
+    <div class="heading"><h2>System check</h2>
+      {% if job %}<strong class="badge {{ job.state }}">{{ job.get_state_display }}</strong>{% endif %}
+    </div>
+    <p>The background worker creates a sample PDF, reads it with OCR and saves it to private storage.</p>
+    {% if job %}
+      <dl>
+        <div><dt>Queued</dt><dd>{{ job.queued_at|date:"d M Y, H:i:s" }} IST</dd></div>
+        <div><dt>{% if job.error_code %}Finished{% else %}Completed{% endif %}</dt><dd>{% if job.completed_at %}{{ job.completed_at|date:"d M Y, H:i:s" }} IST{% else %}Pending{% endif %}</dd></div>
+      </dl>
+      {% if verified %}
+        <p class="result">✓ The saved PDF matches the worker’s checksum.</p>
+      {% elif job.error_code %}
+        <p class="warning">The check failed during {{ job.error_code }}. Check the worker and try again.</p>
+      {% elif pending %}
+        <p role="status">Waiting for the worker. This page refreshes every 3 seconds.</p>
+      {% else %}
+        <p class="warning">The saved file is missing or has changed.</p>
+      {% endif %}
+      <small class="reference">Check ID <code>{{ job.id }}</code></small>
+    {% endif %}
+    <form method="post" action="{% url 'practice_check' member.firm_id %}">{% csrf_token %}
+      <button class="primary" {% if pending %}disabled{% endif %}>{% if pending %}Check in progress{% elif job %}Run again{% else %}Run system check{% endif %}</button>
+    </form>
+    </section>
+    {% endif %}
+  </div>
+</main>
+{% endblock %}

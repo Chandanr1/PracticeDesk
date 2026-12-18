@@ -1,0 +1,23 @@
+<section id="dialogue" class="sheet inset" hidden>
+  <div class="heading">
+    <h2>Ask your documents</h2>
+    <button class="logout" id="history" aria-expanded="false" data-url="{% url 'history' client.firm_id client.pk %}">My history</button>
+  </div>
+  <div id="recent" hidden></div>
+  <form method="post" action="{% url 'chat' client.firm_id client.pk %}" id="chat">
+    {% csrf_token %}
+    <label for="scope">Search within</label>
+    <select name="document" id="scope" autocomplete="off">
+      <option value="all">All Ready documents</option>
+      {% for doc in documents %}{% if doc.job.state == "ready" %}
+      <option value="{{ doc.pk }}">{{ doc.name }} · {{ doc.pk|stringformat:"s"|slice:":6" }}</option>
+      {% endif %}{% endfor %}
+    </select>
+    <div class="query">
+      <input type="text" aria-label="Question" name="question" maxlength="600" placeholder="Ask about a supplier, item or deadline" required autocomplete="off">
+      <button class="primary">Ask</button>
+    </div>
+    <small>Each question stands alone. Include the item or condition you want to check.</small>
+  </form>
+  <div id="answers" aria-live="polite"></div>
+</section>

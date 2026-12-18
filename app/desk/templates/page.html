@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ doc.name }} · Page {{ page.page }}{% endblock %}
+{% block body %}
+<main class="workspace desk">
+  <a class="back" href="{% url 'client' client.firm_id client.id %}">← {{ client.name }}</a>
+  <div class="kicker">Source evidence · {{ page.method }}</div>
+  <h1>{{ doc.name }}</h1>
+  <nav class="pages">
+    <label>Page <select onchange="location.assign(this.value)">
+      {% for n in pages %}<option value="{% url 'page' client.firm_id client.pk doc.pk revision n %}" {% if n == page.page %}selected{% endif %}>{{ n }}</option>{% endfor %}
+    </select> of {{ pages|length }}</label>
+    <a href="{% url 'extraction' client.firm_id client.pk doc.pk revision %}">Extraction JSON</a>
+    <a href="image/" target="_blank" rel="noopener">Full page image</a>
+  </nav>
+  <div class="evidence">
+    <figure id="source"><img src="image/" alt="Source page {{ page.page }}"><div hidden id="highlight"></div></figure>
+    <section class="panel lines"><h2>Page transcription</h2>
+      <small>Select a warning or line to highlight the source.</small>
+      {% for w in warnings %}<button class="failed" data-box="{{ w.anchor.box }}">{{ w.message }}</button>{% endfor %}
+      {% for b in page.blocks %}<button data-box="{{ b.anchor.box }}" {% if b.id == focus %}autofocus{% endif %}>{{ b.text }}</button>{% endfor %}
+    </section>
+  </div>
+</main>
+<script>
+const area=document.querySelector("#highlight");
+function highlight(line){
+  const [l,t,r,b]=JSON.parse(line.dataset.box);
+  area.hidden=false;
+  Object.assign(area.style,{left:l*100+"%",top:t*100+"%",width:(r-l)*100+"%",height:(b-t)*100+"%"});
+  if(innerWidth<751) area.scrollIntoView({block:"center"});
+}
+document.querySelectorAll("[data-box]").forEach(line=>{
+  line.onclick=()=>highlight(line);
+  if(line.autofocus)highlight(line);
+});
+</script>
+{% endblock %}

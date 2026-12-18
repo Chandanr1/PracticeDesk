@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Access unavailable{% endblock %}
+{% block body %}
+<main class="workspace">
+  <h1>Access unavailable</h1>
+  <p>This link is unavailable or you don’t have access. Check your practice and client or ask your administrator.</p>
+  <a class="primary" href="{% url 'workspace' %}">Return to workspace</a>
+</main>
+{% endblock %}

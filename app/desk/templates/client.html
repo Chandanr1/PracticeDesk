@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}{{ client.name }} · {{ member.firm.name }}{% endblock %}
+{% block body %}
+<main id="desk" data-role="{{ member.role }}">
+  <div class="client-title heading">
+    <div>
+      <div class="kicker">Client workspace</div>
+      <details class="picker clients">
+        <summary aria-label="Switch client — {{ client.name }}"><h1>{{ client.name }}</h1></summary>
+        <div class="menu">
+          {% include "client_list.html" %}
+          {% if can_manage %}<a href="{% url 'manage_access' member.firm_id client.pk %}">Manage access</a>{% endif %}
+        </div>
+      </details>
+    </div>
+    <button class="primary" id="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg>Upload files</button>
+  </div>
+  <nav class="tabs" aria-label="Workspace tools">
+    <button data-view="library" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h7l2 2h9v12H3zM3 11h18"/></svg>{% if member.role == 'client' %}My uploads{% else %}Documents{% endif %}</button>
+    <button data-view="dialogue" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v13H9l-5 4zM8 9h8m-8 4h5"/></svg>Ask documents</button>
+    {% if member.role != "client" %}
+    <button data-view="keywords" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>Find text</button>
+    {% endif %}
+  </nav>
+  <div id="sync" role="status"></div>
+  <div id="review">
+    <div id="work">
+      <section id="library" class="sheet">
+        <div class="tools heading">
+          <input type="search" id="filter" autocomplete="off" aria-label="Filter by filename" placeholder="Filter by filename">
+          <select aria-label="Filter documents by status" id="state">
+            <option value="">All statuses</option><option value="ready">Ready</option>
+            <option value="pending">In progress</option><option value="failed">Failed</option>
+            {% if member.role != "client" %}<option value="flags">With warnings</option>{% endif %}
+          </select>
+          <span id="count" role="status"></span>
+          <button id="refresh" class="plain">Refresh</button>
+        </div>
+        <div id="receipt" role="status"></div>
+        {% include "jobs.html" %}
+        <p id="nothing" hidden>No matching documents. Clear the filename or change the status filter.</p>
+      </section>
+      {% include "chat.html" %}
+      {% if member.role != "client" %}
+      <section id="keywords" class="sheet inset" hidden>
+        <h2>Find text</h2>
+        <form method="post" action="{% url 'search' client.firm_id client.id %}" id="search">
+          {% csrf_token %}
+          <label for="terms">All Ready documents in {{ client.name }}</label>
+          <div class="query"><input id="terms" name="q" autocomplete="off" maxlength="180" placeholder="Find words in a passage" required>
+          <button class="primary">Search</button></div>
+        </form>
+        <div id="results" aria-live="polite"></div>
+      </section>
+      <section id="inspector" class="sheet" hidden>
+        <div class="inspect-head">
+          <div class="heading"><button class="plain" id="back">← Documents</button>
+            <a id="json" target="_blank" rel="noopener">Open JSON ↗</a></div>
+          <h2 id="filename" tabindex="-1"></h2>
+          <small id="facts"></small>
+        </div>
+        <div class="tabs" id="modes" role="group" aria-label="Inspect extraction"></div>
+        <div id="extracted" aria-live="polite"></div>
+      </section>
+      {% endif %}
+    </div>
+    <section id="viewer" class="sheet" aria-label="Source evidence" hidden>
+      <div class="heading"><h2 id="source-name">Source evidence</h2><button id="close-source" class="plain">Close</button></div>
+      <div class="controls">
+        <button id="prev" aria-label="Previous page">‹</button>
+        <label>Page <select id="number"></select> <span id="of"></span></label>
+        <button id="next" aria-label="Next page">›</button>
+        <button id="minus" aria-label="Zoom out">−</button>
+        <button id="plus" aria-label="Zoom in">+</button>
+        <button id="rotate" aria-label="Rotate clockwise">↻</button>
+        <a id="full" target="_blank" rel="noopener">Original ↗</a>
+      </div>
+      <div id="image-message" role="status"></div>
+      <div id="paper" tabindex="0" aria-label="Page preview">
+        <div id="frame"><figure id="scan"><img alt=""><div hidden id="mark"></div></figure></div>
+      </div>
+      <button id="return" class="plain">Return to selection ↑</button>
+    </section>
+  </div>
+  <dialog id="intake" aria-labelledby="upload-title">
+    <div class="heading"><h2 id="upload-title">Upload to {{ client.name }}</h2><button class="plain" id="cancel">Close</button></div>
+    <form method="post" enctype="multipart/form-data" action="{% url 'upload' client.firm_id client.id %}" id="upload">
+      {% csrf_token %}
+      <label id="drop" for="files">Drop files here or choose from your device
+        <input type="file" id="files" name="files" accept=".pdf,.png,.jpeg,.jpg" aria-describedby="limits" multiple required>
+      </label>
+      <small id="limits">PDF, PNG or JPEG · 20 MiB each. Up to 50 files or 100 MiB per batch. Each client can store 50 PDFs and 50 images.</small>
+      <div id="selection" role="status"></div>
+      <button class="primary">Upload files</button>
+    </form>
+  </dialog>
+</main>
+<script>
+(()=>{
+"use strict";
+{% include "workspace.js" %}
+{% include "inspector.js" %}
+{% include "questions.js" %}
+})();
+</script>
+{% endblock %}
